@@ -35,6 +35,19 @@ import type { ApiTokens } from "@/lib/auth/api-contract"
 const RETRYABLE = "MissingCSRF"
 
 /**
+ * Where NextAuth is told the browser will go — given only so it is not the
+ * page's own address.
+ *
+ * Left out, `signIn()` uses `window.location.href`, the server answers a
+ * success with that same URL, and `signIn()` then reads `?error=` from it. A
+ * login page reached through a redirect that carried a reason (the session
+ * watcher signing out lands on `/login?error=…`) would report that old reason
+ * as the result of a sign-in that in fact succeeded. Nothing navigates here
+ * (`redirect: false`); the callers send the browser on themselves.
+ */
+const REDIRECT_TO = "/"
+
+/**
  * Turns an issued token pair into a session.
  *
  * Returns null when the session is live, or the error code NextAuth answered
@@ -50,9 +63,17 @@ export async function signInWithTokens(
 ): Promise<string | null> {
   const payload = JSON.stringify(tokens)
 
-  const first = await signIn("oauth-tokens", { payload, redirect: false })
+  const first = await signIn("oauth-tokens", {
+    payload,
+    redirect: false,
+    redirectTo: REDIRECT_TO
+  })
   if (first?.error !== RETRYABLE) return first?.error ?? null
 
-  const second = await signIn("oauth-tokens", { payload, redirect: false })
+  const second = await signIn("oauth-tokens", {
+    payload,
+    redirect: false,
+    redirectTo: REDIRECT_TO
+  })
   return second?.error ?? null
 }

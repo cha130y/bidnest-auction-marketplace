@@ -1,6 +1,6 @@
 "use client"
 
-import { useState, type ReactNode } from "react"
+import { useEffect, useState, type ReactNode } from "react"
 import { useRouter, useSearchParams } from "next/navigation"
 import { useForm } from "react-hook-form"
 import { zodResolver } from "@hookform/resolvers/zod"
@@ -95,6 +95,18 @@ export function LoginForm({ oauth }: { oauth?: ReactNode }) {
   // A provider sign-in that failed comes back as a redirect, so its reason
   // arrives in the URL rather than from a call this page made.
   const [failure, setFailure] = useState<string | null>(params.get("error"))
+
+  // Once the reason is on screen it has done its job in the URL. Left there,
+  // it would be shown again after a reload that has nothing to do with it, and
+  // it would be the page address anything reading `window.location` sees.
+  // `history.replaceState` rather than `router.replace`: nothing needs to be
+  // fetched again, and Next.js keeps useSearchParams in step with it.
+  useEffect(() => {
+    const url = new URL(window.location.href)
+    if (!url.searchParams.has("error")) return
+    url.searchParams.delete("error")
+    window.history.replaceState(window.history.state, "", url)
+  }, [])
 
   const stepOne = useForm<LoginValues>({
     resolver: zodResolver(loginSchema),
